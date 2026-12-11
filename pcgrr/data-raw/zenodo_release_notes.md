@@ -68,6 +68,8 @@ to publish, e.g. `WES-T001-APPTAINER-COAD-TN WES-T001-APPTAINER-BRCA-TO`.
 
 ## Options
 
+- `--draft-id <id>` with `prepare`: reuse a draft that an earlier `prepare`
+  created but didn't finish, instead of starting a new version.
 - `--assembly grch37`: publish the GRCh37 reports (default `grch38`).
 - `--exclude SUFFIX`: leave out files with this suffix, e.g. `--exclude log`
   (repeatable).

@@ -465,6 +465,8 @@ def describes_version(meta, version):
 
 def start_draft(api, args):
     """Return the id of a new draft."""
+    if args.draft_id:
+        return str(args.draft_id)
     if args.new_record:
         if not args.sandbox:
             raise ReleaseError("--new-record is only allowed with --sandbox")
@@ -525,7 +527,7 @@ def cmd_prepare(args):
         zip_path, expected = build_zip(args, samples, tmp)
         draft_id = start_draft(api, args)
         draft = api.deposition(draft_id)
-        print(f"Draft {draft_id} created")
+        print(f"Draft {draft_id} {'reused' if args.draft_id else 'created'}")
 
         # A new version inherits the previous files, so clear them explicitly.
         for entry in draft.get("files", []):
@@ -543,6 +545,13 @@ def cmd_prepare(args):
     # the ones that must change with each release.
     merged = dict(draft["metadata"])
     merged.update(metadata)
+    # Earlier records carry date entries with no date ({"type": "updated"}),
+    # which Zenodo rejects when they are sent back.
+    dates = [d for d in merged.get("dates", []) if d.get("start") or d.get("end")]
+    if dates:
+        merged["dates"] = dates
+    else:
+        merged.pop("dates", None)
     api.send_json("PUT", f"/api/deposit/depositions/{draft_id}", {"metadata": merged})
 
     draft = api.deposition(draft_id)
@@ -659,7 +668,8 @@ def parse_args(argv):
             help="folder with the PCGR output files of all samples (flat)",
         )
         sub.add_argument(
-            "--samples", nargs="+", required=True, help="sample IDs to publish"
+            "--samples", nargs="+", required=True,
+            help="sample IDs to publish, space- or comma-separated",
         )
         sub.add_argument(
             "--assembly", default=DEFAULT_ASSEMBLY, choices=["grch37", "grch38"]
@@ -686,11 +696,18 @@ def parse_args(argv):
                 action="store_true",
                 help="sandbox only: create a fresh test record",
             )
+            sub.add_argument(
+                "--draft-id", help="reuse an existing unpublished draft"
+            )
         if name == "publish":
             sub.add_argument("--draft-id", required=True)
             sub.add_argument("--verify-attempts", type=int, default=6)
             sub.add_argument("--verify-wait", type=float, default=10.0)
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    # accept both "--samples a b" and "--samples a,b"
+    args.samples = [s for item in args.samples for s in item.split(",") if s.strip()]
+    args.samples = [s.strip() for s in args.samples]
+    return args
 
 
 def main(argv=None):
