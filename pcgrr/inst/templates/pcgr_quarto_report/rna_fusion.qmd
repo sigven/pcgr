@@ -131,7 +131,8 @@ crosstalk::bscols(
   list(
     crosstalk::filter_slider(
       "MITDB_NUM_EVIDENCE","Recurrence in MitelmanDB", 
-      fusion_events_shared, ~MITDB_NUM_EVIDENCE)
+      fusion_events_shared, ~MITDB_NUM_EVIDENCE,
+      step = 1, ticks = FALSE, sep = FALSE)
   )
 )
 

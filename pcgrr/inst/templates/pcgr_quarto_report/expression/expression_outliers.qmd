@@ -116,7 +116,7 @@ crosstalk::bscols(
     outliers_shared, ~EXPR_OUTLIER, inline = TRUE),
   crosstalk::filter_slider(
     "Z_SCORE", "Z-score",
-    outliers_shared, ~Z_SCORE)
+    outliers_shared, ~Z_SCORE, ticks = FALSE, sep = FALSE)
 )
 
 high_breaks <- pcgrr::color_palette$expression_outlier_high$breaks
