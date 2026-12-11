@@ -3,8 +3,8 @@
 ## Output files
 
 PCGR generates multiple output files with annotations of molecular
-aberrations, including an interactive report, an Excel workbook, and
-pure text-based annotation files (TSV).
+aberrations, including an interactive HTML report, a PDF report, an
+Excel workbook, and pure text-based annotation files (TSV).
 
 ### HTML report - quarto-based
 
@@ -19,10 +19,20 @@ The report is structured in various sections, pending upon the input
 provided by the user. The following sections may be included in the
 report:
 
-1.  **Settings**
-    - Lists key configurations for the analysis, including the genome
-      assembly, type of sequencing assay (WES/WGS/TARGETED), the cancer
-      type (as provided by the user), and the tumor purity and ploidy.
+1.  **Key findings and settings**
+    - The top of the report shows sample details (cancer type, assay,
+      subject sex and age, tumor purity and ploidy) and the input data
+      provided
+    - *Key findings*: a templated summary of the main findings -
+      therapeutically actionable alterations (Tier 1 and 2), diagnostic
+      evidence and composite genomic biomarkers (TMB-high, MSI-high,
+      HR-deficient) first, followed by supporting findings. The rules
+      for content and ordering are described in the documentation
+      section of the report
+    - Run configuration and report settings (collapsible) - key
+      configurations for the analysis, including the genome assembly,
+      type of sequencing assay (WES/WGS/TARGETED), and the cancer type
+      (as provided by the user)
 2.  **Somatic SNVs/InDels**
     - Provides an overview of the somatic SNVs and InDels detected in
       the tumor sample
@@ -120,7 +130,16 @@ report:
   Initiative, DepMap)
 - Immune contexture profiling
 
-11. **Documentation**
+11. **Germline findings**
+
+- Shown if germline variants classified by
+  [CPSR](https://github.com/sigven/cpsr) are provided as input
+  (`--input_cpsr`, `--input_cpsr_yaml`)
+- Pathogenic and likely pathogenic variants in the virtual panel of
+  cancer predisposition genes screened, and optionally a focused subset
+  of variants of uncertain significance (VUS)
+
+12. **Documentation**
 
 - Annotation resources - databases with version and licensing
   information
@@ -130,7 +149,65 @@ report:
 
 #### Example reports
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20795653.svg)](https://doi.org/10.5281/zenodo.20795653)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.4022111.svg)](https://doi.org/10.5281/zenodo.4022111)
+
+### PDF report
+
+A focused PDF report (generated with [quarto](https://quarto.org/) and
+Typst) is provided by default in addition to the HTML report, and can be
+turned off with `--no_pdf`. It has the following naming convention:
+
+- `<sample_id>.pcgr.<genome_assembly>.pdf`
+
+Sections are included depending on the input provided by the user:
+
+1.  **Cover page**
+
+    - Sample details and the *Key findings* summary, shared with the
+      HTML report
+
+2.  **Clinical actionability**
+
+    - Tier 1 and 2 aberrations (SNVs/InDels, CNAs and RNA fusions), with
+      the underlying biomarker evidence
+
+3.  **Diagnostic and prognostic biomarkers**
+
+4.  **Somatic SNVs/InDels**
+
+    - Variant statistics, oncogenic and likely oncogenic variants, and
+      variant filtering
+
+5.  **Somatic copy number aberrations**
+
+    - Amplified proto-oncogenes and deleted tumor suppressors, and the
+      copy number profile
+
+6.  **Composite genomic biomarkers**
+
+    - TMB, MSI and HRD status
+
+7.  **Mutational features**
+
+    - Mutational signatures and kataegis events
+
+8.  **Transcriptome findings**
+
+    - RNA fusions and gene expression
+
+9.  **Germline findings**
+
+    - Pathogenic and likely pathogenic variants classified by CPSR (if
+      provided as input)
+
+10. **Analysis configuration & data sources**
+
+    - Settings and versions of the data sources
+
+11. **Appendix**
+
+    - Documentation of report contents, references, and a medical
+      disclaimer
 
 ### SNVs/InDels
 
@@ -696,23 +773,24 @@ are not included for fusion output.
 | 9\. `FUSION_GENE_3P` | Gene symbol of the 3’ fusion partner |
 | 10\. `BREAKPOINT_5P` | Chromosomal breakpoint position of the 5’ partner |
 | 11\. `BREAKPOINT_3P` | Chromosomal breakpoint position of the 3’ partner |
-| 12\. `GENENAME_5P` | Full gene name of the 5’ partner |
-| 13\. `ONCOGENE_5P` | Flag indicating if the 5’ partner gene is an oncogene (CancerMine/NCG) |
-| 14\. `ENSEMBL_TRANSCRIPT_ID_5P` | Ensembl transcript identifier covering the 5’ breakpoint |
-| 15\. `GENENAME_3P` | Full gene name of the 3’ partner |
-| 16\. `ONCOGENE_3P` | Flag indicating if the 3’ partner gene is an oncogene (CancerMine/NCG) |
-| 17\. `ENSEMBL_TRANSCRIPT_ID_3P` | Ensembl transcript identifier covering the 3’ breakpoint |
-| 18\. `SAMPLE_ALTERATION` | Alteration description for the sample. Format: `<FUSION_GENE> fusion` |
-| 19\. `MITDB_NUM_EVIDENCE` | Number of evidence records matching the fusion in the [Mitelman Database of Chromosome Aberrations and Gene Fusions in Cancer](https://mitelmandatabase.isb-cgc.org/) |
-| 20\. `MITDB_EVIDENCE` | Evidence records for the fusion from the Mitelman database (cancer type associations) |
-| 21\. `ACTIONABILITY_TIER` | Variant clinical actionability tier - AMP/ASCO/CAP implementation |
-| 22\. `ACTIONABILITY` | Variant clinical actionability significance - AMP/ASCO/CAP implementation |
-| 23\. `MUTATION_EFFECT_OKB` | *(OncoKB only)* OncoKB mutation effect annotation (e.g. Loss-of-function, Gain-of-function) |
-| 24\. `MUTATION_EFFECT_CITATIONS_OKB` | *(OncoKB only)* OncoKB mutation effect citations |
-| 25\. `MUTATION_EFFECT_DESCRIPTION_OKB` | *(OncoKB only)* OncoKB mutation effect description |
-| 26\. `ONCOGENICITY_OKB` | *(OncoKB only)* OncoKB oncogenicity annotation (e.g. Oncogenic, Likely Oncogenic) |
-| 27\. `TUMOR_TYPE_SUMMARY_OKB` | *(OncoKB only)* OncoKB tumor type summary |
-| 28\. `VARIANT_SUMMARY_OKB` | *(OncoKB only)* OncoKB variant summary |
+| 12\. `FUSION_GENE_ALT` | Alternative gene annotations of the same fusion junction (identical breakpoints) reported by the fusion caller, e.g. a read-through gene overlapping the breakpoint. Only one record per junction is reported; the others are listed here (comma-separated) |
+| 13\. `GENENAME_5P` | Full gene name of the 5’ partner |
+| 14\. `ONCOGENE_5P` | Flag indicating if the 5’ partner gene is an oncogene (CancerMine/NCG) |
+| 15\. `ENSEMBL_TRANSCRIPT_ID_5P` | Ensembl transcript identifier covering the 5’ breakpoint |
+| 16\. `GENENAME_3P` | Full gene name of the 3’ partner |
+| 17\. `ONCOGENE_3P` | Flag indicating if the 3’ partner gene is an oncogene (CancerMine/NCG) |
+| 18\. `ENSEMBL_TRANSCRIPT_ID_3P` | Ensembl transcript identifier covering the 3’ breakpoint |
+| 19\. `SAMPLE_ALTERATION` | Alteration description for the sample. Format: `<FUSION_GENE> fusion` |
+| 20\. `MITDB_NUM_EVIDENCE` | Number of evidence records matching the fusion in the [Mitelman Database of Chromosome Aberrations and Gene Fusions in Cancer](https://mitelmandatabase.isb-cgc.org/) |
+| 21\. `MITDB_EVIDENCE` | Evidence records for the fusion from the Mitelman database (cancer type associations) |
+| 22\. `ACTIONABILITY_TIER` | Variant clinical actionability tier - AMP/ASCO/CAP implementation |
+| 23\. `ACTIONABILITY` | Variant clinical actionability significance - AMP/ASCO/CAP implementation |
+| 24\. `MUTATION_EFFECT_OKB` | *(OncoKB only)* OncoKB mutation effect annotation (e.g. Loss-of-function, Gain-of-function) |
+| 25\. `MUTATION_EFFECT_CITATIONS_OKB` | *(OncoKB only)* OncoKB mutation effect citations |
+| 26\. `MUTATION_EFFECT_DESCRIPTION_OKB` | *(OncoKB only)* OncoKB mutation effect description |
+| 27\. `ONCOGENICITY_OKB` | *(OncoKB only)* OncoKB oncogenicity annotation (e.g. Oncogenic, Likely Oncogenic) |
+| 28\. `TUMOR_TYPE_SUMMARY_OKB` | *(OncoKB only)* OncoKB tumor type summary |
+| 29\. `VARIANT_SUMMARY_OKB` | *(OncoKB only)* OncoKB variant summary |
 
 ### Gene expression data
 

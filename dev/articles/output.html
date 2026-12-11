@@ -33,7 +33,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">PCGR</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.3.2.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,8 +88,8 @@
 <h2 id="pcgr-output-files">Output files<a class="anchor" aria-label="anchor" href="#pcgr-output-files"></a>
 </h2>
 <p>PCGR generates multiple output files with annotations of molecular
-aberrations, including an interactive report, an Excel workbook, and
-pure text-based annotation files (TSV).</p>
+aberrations, including an interactive HTML report, a PDF report, an
+Excel workbook, and pure text-based annotation files (TSV).</p>
 <div class="section level3">
 <h3 id="html-report---quarto-based">HTML report - quarto-based<a class="anchor" aria-label="anchor" href="#html-report---quarto-based"></a>
 </h3>
@@ -111,11 +111,22 @@ provided by the user. The following sections may be included in the
 report:</p>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Settings</strong>
+<strong>Key findings and settings</strong>
 <ul>
-<li>Lists key configurations for the analysis, including the genome
-assembly, type of sequencing assay (WES/WGS/TARGETED), the cancer type
-(as provided by the user), and the tumor purity and ploidy.</li>
+<li>The top of the report shows sample details (cancer type, assay,
+subject sex and age, tumor purity and ploidy) and the input data
+provided</li>
+<li>
+<em>Key findings</em>: a templated summary of the main findings -
+therapeutically actionable alterations (Tier 1 and 2), diagnostic
+evidence and composite genomic biomarkers (TMB-high, MSI-high,
+HR-deficient) first, followed by supporting findings. The rules for
+content and ordering are described in the documentation section of the
+report</li>
+<li>Run configuration and report settings (collapsible) - key
+configurations for the analysis, including the genome assembly, type of
+sequencing assay (WES/WGS/TARGETED), and the cancer type (as provided by
+the user)</li>
 </ul>
 </li>
 <li>
@@ -252,6 +263,16 @@ Initiative, DepMap)</li>
 <li>Immune contexture profiling</li>
 </ul>
 <ol start="11" style="list-style-type: decimal">
+<li><strong>Germline findings</strong></li>
+</ol>
+<ul>
+<li>Shown if germline variants classified by <a href="https://github.com/sigven/cpsr" class="external-link">CPSR</a> are provided as input
+(<code>--input_cpsr</code>, <code>--input_cpsr_yaml</code>)</li>
+<li>Pathogenic and likely pathogenic variants in the virtual panel of
+cancer predisposition genes screened, and optionally a focused subset of
+variants of uncertain significance (VUS)</li>
+</ul>
+<ol start="12" style="list-style-type: decimal">
 <li><strong>Documentation</strong></li>
 </ol>
 <ul>
@@ -268,8 +289,89 @@ elements)</li>
 <div class="section level4">
 <h4 id="example-reports">Example reports<a class="anchor" aria-label="anchor" href="#example-reports"></a>
 </h4>
-<p><a href="https://doi.org/10.5281/zenodo.20795653" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.20795653.svg" alt="DOI"></a></p>
+<p><a href="https://doi.org/10.5281/zenodo.4022111" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.4022111.svg" alt="DOI"></a></p>
 </div>
+</div>
+<div class="section level3">
+<h3 id="pdf-report">PDF report<a class="anchor" aria-label="anchor" href="#pdf-report"></a>
+</h3>
+<p>A focused PDF report (generated with <a href="https://quarto.org/" class="external-link">quarto</a> and Typst) is provided by default
+in addition to the HTML report, and can be turned off with
+<code>--no_pdf</code>. It has the following naming convention:</p>
+<ul>
+<li><code>&lt;sample_id&gt;.pcgr.&lt;genome_assembly&gt;.pdf</code></li>
+</ul>
+<p>Sections are included depending on the input provided by the
+user:</p>
+<ol style="list-style-type: decimal">
+<li>
+<p><strong>Cover page</strong></p>
+<ul>
+<li>Sample details and the <em>Key findings</em> summary, shared with
+the HTML report</li>
+</ul>
+</li>
+<li>
+<p><strong>Clinical actionability</strong></p>
+<ul>
+<li>Tier 1 and 2 aberrations (SNVs/InDels, CNAs and RNA fusions), with
+the underlying biomarker evidence</li>
+</ul>
+</li>
+<li><p><strong>Diagnostic and prognostic biomarkers</strong></p></li>
+<li>
+<p><strong>Somatic SNVs/InDels</strong></p>
+<ul>
+<li>Variant statistics, oncogenic and likely oncogenic variants, and
+variant filtering</li>
+</ul>
+</li>
+<li>
+<p><strong>Somatic copy number aberrations</strong></p>
+<ul>
+<li>Amplified proto-oncogenes and deleted tumor suppressors, and the
+copy number profile</li>
+</ul>
+</li>
+<li>
+<p><strong>Composite genomic biomarkers</strong></p>
+<ul>
+<li>TMB, MSI and HRD status</li>
+</ul>
+</li>
+<li>
+<p><strong>Mutational features</strong></p>
+<ul>
+<li>Mutational signatures and kataegis events</li>
+</ul>
+</li>
+<li>
+<p><strong>Transcriptome findings</strong></p>
+<ul>
+<li>RNA fusions and gene expression</li>
+</ul>
+</li>
+<li>
+<p><strong>Germline findings</strong></p>
+<ul>
+<li>Pathogenic and likely pathogenic variants classified by CPSR (if
+provided as input)</li>
+</ul>
+</li>
+<li>
+<p><strong>Analysis configuration &amp; data sources</strong></p>
+<ul>
+<li>Settings and versions of the data sources</li>
+</ul>
+</li>
+<li>
+<p><strong>Appendix</strong></p>
+<ul>
+<li>Documentation of report contents, references, and a medical
+disclaimer</li>
+</ul>
+</li>
+</ol>
 </div>
 <div class="section level3">
 <h3 id="snvsindels">SNVs/InDels<a class="anchor" aria-label="anchor" href="#snvsindels"></a>
@@ -2608,103 +2710,111 @@ matching</td>
 <td>Chromosomal breakpoint position of the 3’ partner</td>
 </tr>
 <tr class="even">
-<td>12. <code>GENENAME_5P</code>
+<td>12. <code>FUSION_GENE_ALT</code>
+</td>
+<td>Alternative gene annotations of the same fusion junction (identical
+breakpoints) reported by the fusion caller, e.g. a read-through gene
+overlapping the breakpoint. Only one record per junction is reported;
+the others are listed here (comma-separated)</td>
+</tr>
+<tr class="odd">
+<td>13. <code>GENENAME_5P</code>
 </td>
 <td>Full gene name of the 5’ partner</td>
 </tr>
-<tr class="odd">
-<td>13. <code>ONCOGENE_5P</code>
+<tr class="even">
+<td>14. <code>ONCOGENE_5P</code>
 </td>
 <td>Flag indicating if the 5’ partner gene is an oncogene
 (CancerMine/NCG)</td>
 </tr>
-<tr class="even">
-<td>14. <code>ENSEMBL_TRANSCRIPT_ID_5P</code>
+<tr class="odd">
+<td>15. <code>ENSEMBL_TRANSCRIPT_ID_5P</code>
 </td>
 <td>Ensembl transcript identifier covering the 5’ breakpoint</td>
 </tr>
-<tr class="odd">
-<td>15. <code>GENENAME_3P</code>
+<tr class="even">
+<td>16. <code>GENENAME_3P</code>
 </td>
 <td>Full gene name of the 3’ partner</td>
 </tr>
-<tr class="even">
-<td>16. <code>ONCOGENE_3P</code>
+<tr class="odd">
+<td>17. <code>ONCOGENE_3P</code>
 </td>
 <td>Flag indicating if the 3’ partner gene is an oncogene
 (CancerMine/NCG)</td>
 </tr>
-<tr class="odd">
-<td>17. <code>ENSEMBL_TRANSCRIPT_ID_3P</code>
+<tr class="even">
+<td>18. <code>ENSEMBL_TRANSCRIPT_ID_3P</code>
 </td>
 <td>Ensembl transcript identifier covering the 3’ breakpoint</td>
 </tr>
-<tr class="even">
-<td>18. <code>SAMPLE_ALTERATION</code>
+<tr class="odd">
+<td>19. <code>SAMPLE_ALTERATION</code>
 </td>
 <td>Alteration description for the sample. Format:
 <code>&lt;FUSION_GENE&gt; fusion</code>
 </td>
 </tr>
-<tr class="odd">
-<td>19. <code>MITDB_NUM_EVIDENCE</code>
+<tr class="even">
+<td>20. <code>MITDB_NUM_EVIDENCE</code>
 </td>
 <td>Number of evidence records matching the fusion in the <a href="https://mitelmandatabase.isb-cgc.org/" class="external-link">Mitelman Database of
 Chromosome Aberrations and Gene Fusions in Cancer</a>
 </td>
 </tr>
-<tr class="even">
-<td>20. <code>MITDB_EVIDENCE</code>
+<tr class="odd">
+<td>21. <code>MITDB_EVIDENCE</code>
 </td>
 <td>Evidence records for the fusion from the Mitelman database (cancer
 type associations)</td>
 </tr>
-<tr class="odd">
-<td>21. <code>ACTIONABILITY_TIER</code>
+<tr class="even">
+<td>22. <code>ACTIONABILITY_TIER</code>
 </td>
 <td>Variant clinical actionability tier - AMP/ASCO/CAP
 implementation</td>
 </tr>
-<tr class="even">
-<td>22. <code>ACTIONABILITY</code>
+<tr class="odd">
+<td>23. <code>ACTIONABILITY</code>
 </td>
 <td>Variant clinical actionability significance - AMP/ASCO/CAP
 implementation</td>
 </tr>
-<tr class="odd">
-<td>23. <code>MUTATION_EFFECT_OKB</code>
+<tr class="even">
+<td>24. <code>MUTATION_EFFECT_OKB</code>
 </td>
 <td>
 <em>(OncoKB only)</em> OncoKB mutation effect annotation
 (e.g. Loss-of-function, Gain-of-function)</td>
 </tr>
-<tr class="even">
-<td>24. <code>MUTATION_EFFECT_CITATIONS_OKB</code>
+<tr class="odd">
+<td>25. <code>MUTATION_EFFECT_CITATIONS_OKB</code>
 </td>
 <td>
 <em>(OncoKB only)</em> OncoKB mutation effect citations</td>
 </tr>
-<tr class="odd">
-<td>25. <code>MUTATION_EFFECT_DESCRIPTION_OKB</code>
+<tr class="even">
+<td>26. <code>MUTATION_EFFECT_DESCRIPTION_OKB</code>
 </td>
 <td>
 <em>(OncoKB only)</em> OncoKB mutation effect description</td>
 </tr>
-<tr class="even">
-<td>26. <code>ONCOGENICITY_OKB</code>
+<tr class="odd">
+<td>27. <code>ONCOGENICITY_OKB</code>
 </td>
 <td>
 <em>(OncoKB only)</em> OncoKB oncogenicity annotation
 (e.g. Oncogenic, Likely Oncogenic)</td>
 </tr>
-<tr class="odd">
-<td>27. <code>TUMOR_TYPE_SUMMARY_OKB</code>
+<tr class="even">
+<td>28. <code>TUMOR_TYPE_SUMMARY_OKB</code>
 </td>
 <td>
 <em>(OncoKB only)</em> OncoKB tumor type summary</td>
 </tr>
-<tr class="even">
-<td>28. <code>VARIANT_SUMMARY_OKB</code>
+<tr class="odd">
+<td>29. <code>VARIANT_SUMMARY_OKB</code>
 </td>
 <td>
 <em>(OncoKB only)</em> OncoKB variant summary</td>
