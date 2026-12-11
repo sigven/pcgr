@@ -1540,23 +1540,34 @@ load_rna_fusions <- function(
     ) |>
     dplyr::left_join(
       ref_data_gene[['3P']], by = "ENSEMBL_GENE_ID_3P"
-    ) |>
-    ## reveal proper 5' and 3' fusion partners if not
-    ## provided directly in fusion call (e.g. "--ALK", "FGFR2--")
+    )
+
+  ## reveal proper 5' and 3' fusion partners if not
+  ## provided directly in fusion call (e.g. "--ALK", "FGFR2--"). A
+  ## breakpoint may overlap several genes - fill in a single (best) gene
+  ## per fusion, not every overlapping gene
+  rna_fusions <- rna_fusions |>
+    dplyr::left_join(
+      best_breakpoint_partner(rna_fusions, partner = "5P"),
+      by = "VAR_ID") |>
+    dplyr::left_join(
+      best_breakpoint_partner(rna_fusions, partner = "3P"),
+      by = "VAR_ID") |>
     dplyr::mutate(
       FUSION_GENE_5P = dplyr::if_else(
         is.na(.data$FUSION_GENE_5P) |
           .data$FUSION_GENE_5P == "",
-        .data$SYMBOL_5P,
+        .data$BEST_SYMBOL_5P,
         .data$FUSION_GENE_5P
       ),
       FUSION_GENE_3P = dplyr::if_else(
         is.na(.data$FUSION_GENE_3P) |
           .data$FUSION_GENE_3P == "",
-        .data$SYMBOL_3P,
+        .data$BEST_SYMBOL_3P,
         .data$FUSION_GENE_3P
       )
     ) |>
+    dplyr::select(-c("BEST_SYMBOL_5P", "BEST_SYMBOL_3P")) |>
     dplyr::mutate(
       BP_TRANSCRIPT_MATCH_SYMBOL_3P = dplyr::if_else(
         .data$FUSION_GENE_3P == .data$SYMBOL_3P,
@@ -1993,6 +2004,31 @@ load_rna_fusions <- function(
       }
     }
 
+    ## One record per fusion junction (identical 5' and 3' breakpoints):
+    ## callers may report a junction once per overlapping gene annotation.
+    ## Records with biomarker (or OncoKB oncogenic) evidence are always kept.
+    actionable_var_ids <- character()
+    if ("BIOMARKER_MATCH" %in% colnames(rna_fusion_calls)) {
+      actionable_var_ids <- rna_fusion_calls$VAR_ID[
+        !is.na(rna_fusion_calls$BIOMARKER_MATCH) &
+          !rna_fusion_calls$BIOMARKER_MATCH %in% c("", ".")]
+    }
+    if ("ONCOGENICITY_OKB" %in% colnames(rna_fusion_calls)) {
+      actionable_var_ids <- union(
+        actionable_var_ids,
+        rna_fusion_calls$VAR_ID[
+          rna_fusion_calls$ONCOGENICITY_OKB %in%
+            c("Oncogenic", "Likely Oncogenic", "Resistance")])
+    }
+    tx_ref <- ref_data[["gene"]][["transcript_biotype"]]
+    mane_gene_ids <- unique(tx_ref$ENSEMBL_GENE_ID[
+      !is.na(tx_ref$MANE_SELECT2) & tx_ref$MANE_SELECT2 != ""])
+
+    results[['variant']] <- collapse_fusion_junctions(
+      results[['variant']],
+      mane_gene_ids = mane_gene_ids,
+      actionable_var_ids = actionable_var_ids)
+
     if (NROW(results[['variant']]) == 0) {
       log4r_warn(
         "No fusion events remain after filtering - skipping recurrence annotation")
@@ -2235,6 +2271,11 @@ load_rna_fusions <- function(
         by = c("SAMPLE_ID","VAR_ID","FUSION_GENE2"),
         relationship = "many-to-one"
       ) |>
+      ## fusions absent from Mitelman DB are not in the recurrence data -
+      ## record 0 (not NA), so they are kept by the report slider filter
+      dplyr::mutate(
+        MITDB_NUM_EVIDENCE = dplyr::coalesce(
+          as.integer(.data$MITDB_NUM_EVIDENCE), 0L)) |>
       get_druggable_fusion_partner(
         partner = "5P",
         ref_data = ref_data,

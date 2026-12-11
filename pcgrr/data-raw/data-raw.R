@@ -901,6 +901,7 @@ tsv_cols[['fusion']] <-
     "FUSION_GENE_3P",
     "BREAKPOINT_5P",
     "BREAKPOINT_3P",
+    "FUSION_GENE_ALT",
     "GENENAME_5P",
     "ONCOGENE_5P",
     "ENSEMBL_TRANSCRIPT_ID_5P",

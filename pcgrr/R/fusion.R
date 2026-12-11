@@ -289,6 +289,187 @@ bp_junction_transcript_overlap <- function(
 }
 
 
+#' Whether a gene symbol is a real symbol (not missing, empty or an Ensembl
+#' gene identifier standing in for a gene without an official symbol)
+#'
+#' @param symbol character vector of gene symbols
+#' @return logical vector
+#' @keywords internal
+is_named_gene_symbol <- function(symbol) {
+  !is.na(symbol) & symbol != "" & !grepl("^ENSG[0-9]+", symbol)
+}
+
+#' Select a single gene per fusion for a breakpoint that overlaps
+#' several genes
+#'
+#' Used to reveal the fusion partner when it is not given in the fusion
+#' call (e.g. "--ALK", "FGFR2--"). A breakpoint may lie within several
+#' (overlapping) genes, and only one of them is chosen, preferring genes
+#' with a MANE Select transcript at the breakpoint, then protein-coding
+#' genes, then genes with an official symbol, then genes with the most
+#' transcripts covering the breakpoint.
+#'
+#' @param df data frame with fusions joined with breakpoint-transcript
+#' overlaps, with columns VAR_ID, SYMBOL_<partner>,
+#' ENSEMBL_TRANSCRIPT_ID_<partner>, MANE_SELECT2_<partner> and
+#' GENE_BIOTYPE_<partner>
+#' @param partner "5P" or "3P"
+#'
+#' @return data frame with columns VAR_ID and BEST_SYMBOL_<partner>
+#' (one row per VAR_ID)
+#' @keywords internal
+best_breakpoint_partner <- function(df, partner = "5P") {
+  assertthat::assert_that(partner %in% c("5P", "3P"))
+  out_col <- paste0("BEST_SYMBOL_", partner)
+  cols <- paste0(
+    c("SYMBOL_",
+      "ENSEMBL_TRANSCRIPT_ID_",
+      "MANE_SELECT2_",
+      "GENE_BIOTYPE_"),
+    partner)
+  empty <- data.frame(
+    VAR_ID = character(),
+    BEST = character())
+  colnames(empty)[2] <- out_col
+  if (NROW(df) == 0 || !all(c("VAR_ID", cols) %in% colnames(df))) {
+    return(empty)
+  }
+
+  best <- df |>
+    dplyr::select(
+      "VAR_ID",
+      SYMBOL = dplyr::all_of(cols[1]),
+      TX = dplyr::all_of(cols[2]),
+      MANE = dplyr::all_of(cols[3]),
+      BIOTYPE = dplyr::all_of(cols[4])) |>
+    dplyr::filter(!is.na(.data$SYMBOL) & .data$SYMBOL != "") |>
+    dplyr::distinct() |>
+    dplyr::group_by(.data$VAR_ID, .data$SYMBOL) |>
+    dplyr::summarise(
+      HAS_MANE = any(!is.na(.data$MANE) & .data$MANE != ""),
+      PROTEIN_CODING = any(.data$BIOTYPE %in% "protein_coding"),
+      N_TX = dplyr::n_distinct(.data$TX),
+      .groups = "drop") |>
+    dplyr::mutate(NAMED = is_named_gene_symbol(.data$SYMBOL)) |>
+    dplyr::arrange(
+      .data$VAR_ID,
+      dplyr::desc(.data$HAS_MANE),
+      dplyr::desc(.data$PROTEIN_CODING),
+      dplyr::desc(.data$NAMED),
+      dplyr::desc(.data$N_TX),
+      .data$SYMBOL) |>
+    dplyr::distinct(.data$VAR_ID, .keep_all = TRUE) |>
+    dplyr::select("VAR_ID", "SYMBOL")
+
+  if (NROW(best) == 0) {
+    return(empty)
+  }
+  colnames(best)[2] <- out_col
+  as.data.frame(best)
+}
+
+#' Collapse fusion records that describe the same fusion junction
+#'
+#' Fusion callers (e.g. DRAGEN) may report the same junction (identical 5'
+#' and 3' breakpoints) several times, once per overlapping gene annotation
+#' (e.g. 'YAP1--KMT2A' and 'YAP1--' for a symbol-less gene overlapping
+#' KMT2A, or 'ZNF816--X' and 'ZNF816-ZNF321P--X' for a read-through gene).
+#' Records with different breakpoints are never merged. Per junction, one
+#' record is kept, chosen by (in order): biomarker/OncoKB evidence, number
+#' of partners with an official gene symbol, number of partners with a MANE
+#' Select transcript, number of partners named in the input fusion call,
+#' split reads, and input order. Other records of the junction are
+#' dropped, and their gene pairs listed in FUSION_GENE_ALT of the kept
+#' record, except records with biomarker/OncoKB evidence, which are always
+#' kept.
+#'
+#' @param fusions data frame with fusions, with columns SAMPLE_ID, VAR_ID,
+#' FUSION_GENE, FUSION_GENE2, BREAKPOINT_5P, BREAKPOINT_3P, FUSION_GENE_5P,
+#' FUSION_GENE_3P, and optionally ENSEMBL_GENE_ID_5P, ENSEMBL_GENE_ID_3P,
+#' SPLIT_READS
+#' @param mane_gene_ids Ensembl gene identifiers of genes with a MANE
+#' Select transcript
+#' @param actionable_var_ids VAR_IDs of fusions with biomarker or OncoKB
+#' evidence
+#'
+#' @return data frame with one record per junction (plus records with
+#' evidence), with column FUSION_GENE_ALT added
+#' @keywords internal
+collapse_fusion_junctions <- function(
+    fusions,
+    mane_gene_ids = character(),
+    actionable_var_ids = character()) {
+
+  if (NROW(fusions) == 0) {
+    return(fusions)
+  }
+  assertable::assert_colnames(
+    fusions,
+    c("SAMPLE_ID", "VAR_ID", "FUSION_GENE", "FUSION_GENE2",
+      "BREAKPOINT_5P", "BREAKPOINT_3P",
+      "FUSION_GENE_5P", "FUSION_GENE_3P"),
+    only_colnames = FALSE, quiet = TRUE)
+
+  col_or_na <- function(col) {
+    if (col %in% colnames(fusions)) fusions[[col]] else NA
+  }
+  n_user_named <- vapply(
+    strsplit(dplyr::coalesce(as.character(fusions$FUSION_GENE), ""),
+             "--|::"),
+    function(x) sum(nchar(x) > 0), integer(1))
+
+  ranked <- fusions |>
+    dplyr::mutate(
+      .ROW = dplyr::row_number(),
+      .ACTIONABLE = .data$VAR_ID %in% actionable_var_ids,
+      .N_NAMED =
+        as.integer(is_named_gene_symbol(.data$FUSION_GENE_5P)) +
+        as.integer(is_named_gene_symbol(.data$FUSION_GENE_3P)),
+      .N_MANE =
+        as.integer(col_or_na("ENSEMBL_GENE_ID_5P") %in% mane_gene_ids) +
+        as.integer(col_or_na("ENSEMBL_GENE_ID_3P") %in% mane_gene_ids),
+      .N_USER_NAMED = n_user_named,
+      .SPLIT_READS = dplyr::coalesce(
+        suppressWarnings(as.numeric(col_or_na("SPLIT_READS"))), 0)) |>
+    dplyr::group_by(
+      .data$SAMPLE_ID, .data$BREAKPOINT_5P, .data$BREAKPOINT_3P) |>
+    dplyr::arrange(
+      dplyr::desc(.data$.ACTIONABLE),
+      dplyr::desc(.data$.N_NAMED),
+      dplyr::desc(.data$.N_MANE),
+      dplyr::desc(.data$.N_USER_NAMED),
+      dplyr::desc(.data$.SPLIT_READS),
+      .data$.ROW,
+      .by_group = TRUE) |>
+    dplyr::mutate(
+      .RANK = dplyr::row_number(),
+      .KEEP = .data$.RANK == 1 | .data$.ACTIONABLE) |>
+    dplyr::mutate(
+      FUSION_GENE_ALT = {
+        kept_pairs <- unique(.data$FUSION_GENE2[.data$.KEEP])
+        alt <- setdiff(unique(.data$FUSION_GENE2[!.data$.KEEP]), kept_pairs)
+        dplyr::if_else(
+          .data$.RANK == 1 & length(alt) > 0,
+          paste(alt, collapse = ", "),
+          NA_character_)
+      }) |>
+    dplyr::ungroup()
+
+  n_dropped <- sum(!ranked$.KEEP)
+  # if (n_dropped > 0) {
+  #   log4r_info(paste0(
+  #     "Collapsed ", n_dropped, " fusion record(s) that duplicate the ",
+  #     "breakpoints of another record (alternative gene annotations of the ",
+  #     "same junction are listed in FUSION_GENE_ALT)"))
+  # }
+
+  ranked |>
+    dplyr::filter(.data$.KEEP) |>
+    dplyr::arrange(.data$.ROW) |>
+    dplyr::select(-dplyr::starts_with(".")) |>
+    as.data.frame()
+}
+
 #' Identify druggable fusion partners
 #'
 #' This function identifies druggable fusion partners from a given data frame of fusion genes.

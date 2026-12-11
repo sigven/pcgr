@@ -631,23 +631,24 @@ Columns suffixed with `_OKB` are only present when OncoKB annotation is enabled 
 | 9. `FUSION_GENE_3P` | Gene symbol of the 3' fusion partner |
 | 10. `BREAKPOINT_5P` | Chromosomal breakpoint position of the 5' partner |
 | 11. `BREAKPOINT_3P` | Chromosomal breakpoint position of the 3' partner |
-| 12. `GENENAME_5P` | Full gene name of the 5' partner |
-| 13. `ONCOGENE_5P` | Flag indicating if the 5' partner gene is an oncogene (CancerMine/NCG) |
-| 14. `ENSEMBL_TRANSCRIPT_ID_5P` | Ensembl transcript identifier covering the 5' breakpoint |
-| 15. `GENENAME_3P` | Full gene name of the 3' partner |
-| 16. `ONCOGENE_3P` | Flag indicating if the 3' partner gene is an oncogene (CancerMine/NCG) |
-| 17. `ENSEMBL_TRANSCRIPT_ID_3P` | Ensembl transcript identifier covering the 3' breakpoint |
-| 18. `SAMPLE_ALTERATION` | Alteration description for the sample. Format: `<FUSION_GENE> fusion` |
-| 19. `MITDB_NUM_EVIDENCE` | Number of evidence records matching the fusion in the [Mitelman Database of Chromosome Aberrations and Gene Fusions in Cancer](https://mitelmandatabase.isb-cgc.org/) |
-| 20. `MITDB_EVIDENCE` | Evidence records for the fusion from the Mitelman database (cancer type associations) |
-| 21. `ACTIONABILITY_TIER` | Variant clinical actionability tier - AMP/ASCO/CAP implementation |
-| 22. `ACTIONABILITY` | Variant clinical actionability significance - AMP/ASCO/CAP implementation |
-| 23. `MUTATION_EFFECT_OKB` | _(OncoKB only)_ OncoKB mutation effect annotation (e.g. Loss-of-function, Gain-of-function) |
-| 24. `MUTATION_EFFECT_CITATIONS_OKB` | _(OncoKB only)_ OncoKB mutation effect citations |
-| 25. `MUTATION_EFFECT_DESCRIPTION_OKB` | _(OncoKB only)_ OncoKB mutation effect description |
-| 26. `ONCOGENICITY_OKB` | _(OncoKB only)_ OncoKB oncogenicity annotation (e.g. Oncogenic, Likely Oncogenic) |
-| 27. `TUMOR_TYPE_SUMMARY_OKB` | _(OncoKB only)_ OncoKB tumor type summary |
-| 28. `VARIANT_SUMMARY_OKB` | _(OncoKB only)_ OncoKB variant summary |
+| 12. `FUSION_GENE_ALT` | Alternative gene annotations of the same fusion junction (identical breakpoints) reported by the fusion caller, e.g. a read-through gene overlapping the breakpoint. Only one record per junction is reported; the others are listed here (comma-separated) |
+| 13. `GENENAME_5P` | Full gene name of the 5' partner |
+| 14. `ONCOGENE_5P` | Flag indicating if the 5' partner gene is an oncogene (CancerMine/NCG) |
+| 15. `ENSEMBL_TRANSCRIPT_ID_5P` | Ensembl transcript identifier covering the 5' breakpoint |
+| 16. `GENENAME_3P` | Full gene name of the 3' partner |
+| 17. `ONCOGENE_3P` | Flag indicating if the 3' partner gene is an oncogene (CancerMine/NCG) |
+| 18. `ENSEMBL_TRANSCRIPT_ID_3P` | Ensembl transcript identifier covering the 3' breakpoint |
+| 19. `SAMPLE_ALTERATION` | Alteration description for the sample. Format: `<FUSION_GENE> fusion` |
+| 20. `MITDB_NUM_EVIDENCE` | Number of evidence records matching the fusion in the [Mitelman Database of Chromosome Aberrations and Gene Fusions in Cancer](https://mitelmandatabase.isb-cgc.org/) |
+| 21. `MITDB_EVIDENCE` | Evidence records for the fusion from the Mitelman database (cancer type associations) |
+| 22. `ACTIONABILITY_TIER` | Variant clinical actionability tier - AMP/ASCO/CAP implementation |
+| 23. `ACTIONABILITY` | Variant clinical actionability significance - AMP/ASCO/CAP implementation |
+| 24. `MUTATION_EFFECT_OKB` | _(OncoKB only)_ OncoKB mutation effect annotation (e.g. Loss-of-function, Gain-of-function) |
+| 25. `MUTATION_EFFECT_CITATIONS_OKB` | _(OncoKB only)_ OncoKB mutation effect citations |
+| 26. `MUTATION_EFFECT_DESCRIPTION_OKB` | _(OncoKB only)_ OncoKB mutation effect description |
+| 27. `ONCOGENICITY_OKB` | _(OncoKB only)_ OncoKB oncogenicity annotation (e.g. Oncogenic, Likely Oncogenic) |
+| 28. `TUMOR_TYPE_SUMMARY_OKB` | _(OncoKB only)_ OncoKB tumor type summary |
+| 29. `VARIANT_SUMMARY_OKB` | _(OncoKB only)_ OncoKB variant summary |
 
 ### Gene expression data
 
