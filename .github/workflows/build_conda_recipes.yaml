@@ -123,7 +123,9 @@ jobs:
 
   docker_deploy:
     name: Build and deploy Docker
-    runs-on: ubuntu-latest
+    # pinned: the Apptainer .deb installed by eWaterCycle/setup-apptainer
+    # depends on libfuse3-3, which is not installable on ubuntu-26.04
+    runs-on: ubuntu-24.04
     needs: conda_lock
     defaults:
       run:
