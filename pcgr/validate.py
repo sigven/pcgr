@@ -212,7 +212,13 @@ def is_valid_rna_fusion(rna_fusion_file, logger):
     Check whether the RNA fusion transcript file has the required columns,
     correct data types, and valid fusion gene / breakpoint formats.
     """
-    rna_fusion_dataframe = pd.read_csv(rna_fusion_file, sep='\t')
+    try:
+        rna_fusion_dataframe = pd.read_csv(rna_fusion_file, sep='\t')
+    except pd.errors.EmptyDataError:
+        ## completely empty file (no header) - treat as 'no fusions detected'
+        warn_message(
+            f"RNA fusion file ({rna_fusion_file}) is empty - no fusions will be reported", logger)
+        return 0
 
     fieldnames = list(rna_fusion_dataframe.columns)
     required_cols: set[str] = {'FusionGene', 'LeftBreakpoint', 'RightBreakpoint', 'SplitReads'}
@@ -224,7 +230,10 @@ def is_valid_rna_fusion(rna_fusion_file, logger):
         )
         return error_message(err_msg, logger)
     if rna_fusion_dataframe.empty:
-        return error_message('RNA fusion file is empty - contains NO fusions', logger)
+        ## header-only file: sample has no detected fusions - not an error
+        warn_message(
+            'RNA fusion file is empty - contains NO fusions (continuing, no fusions will be reported)', logger)
+        return 0
     if rna_fusion_dataframe['FusionGene'].dtype.kind not in 'O':
         return error_message(f"'FusionGene' column cannot be of type '{rna_fusion_dataframe['FusionGene'].dtype}'", logger)
     if rna_fusion_dataframe['LeftBreakpoint'].dtype.kind not in 'O':

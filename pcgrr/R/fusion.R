@@ -130,10 +130,21 @@ generate_report_data_fusion <-
     if (settings$molecular_data$fname_rna_fusion_tsv != "None" &
        file.exists(settings$molecular_data$fname_rna_fusion_tsv)) {
 
-      pcg_report_fusion[["callset"]] <-
-        load_rna_fusions(
-          settings = settings,
-          ref_data = ref_data)
+      ## header-only file (no fusions detected): keep the initialized,
+      ## empty callset so that the report can state that no fusions were found
+      n_fusion_records <- NROW(readr::read_tsv(
+        file = settings$molecular_data$fname_rna_fusion_tsv,
+        col_types = readr::cols(.default = "c"),
+        n_max = 1, progress = FALSE))
+
+      if (n_fusion_records == 0) {
+        log4r_info("No RNA fusion calls found in input file")
+      } else {
+        pcg_report_fusion[["callset"]] <-
+          load_rna_fusions(
+            settings = settings,
+            ref_data = ref_data)
+      }
     }
 
     return(pcg_report_fusion)

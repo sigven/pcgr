@@ -61,6 +61,17 @@ cat(paste0(
 
 <br>
 
+```{r fusion_none}
+#| output: asis
+#| echo: false
+#| eval: !expr isTRUE(NROW(callset$variant_display) == 0)
+cat(paste0(
+  "<div style='padding:6px 14px; border-left:4px solid #b0b0b0; background:#f5f5f5; ",
+  "border-radius:0 4px 4px 0; margin-bottom:8px;'>",
+  "<strong>0 RNA fusion events</strong> were found in this sample.</div>"
+))
+```
+
 ```{r all_fusion_events}
 #| eval: !expr isTRUE(NROW(callset$variant_display) > 0)
 #| output: asis

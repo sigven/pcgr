@@ -372,7 +372,20 @@ def annotate_fusions(input_fusion_fname: str,
         logger = logging.getLogger("pcgr-annotate-rna-fusion")
 
     check_file_exists(input_fusion_fname, logger = logger)
-    fusion_df = pd.read_csv(input_fusion_fname, sep="\t", na_values=".")
+    try:
+        fusion_df = pd.read_csv(input_fusion_fname, sep="\t", na_values=".")
+    except pd.errors.EmptyDataError:
+        fusion_df = pd.DataFrame()
+
+    if fusion_df.empty:
+        ## No fusions detected: write a header-only output file so that the report
+        ## can state explicitly that zero fusion events were found
+        warn_message('Fusion file is empty - contains NO fusion events', logger)
+        pd.DataFrame(columns=[
+            "SAMPLE_ID", "VAR_ID", "FUSION_GENE", "VARIANT_CLASS", "BREAKPOINT_5P",
+            "BREAKPOINT_3P", "SPLIT_READS", "BIOMARKER_MATCH"]).to_csv(
+                output_fusion_fname, sep="\t", index=False)
+        return 0
 
     ## Fusion callers occasionally report a breakpoint on an ALT/decoy/random
     ## contig (e.g. 'chr1_KI270711v1_random') when a supporting read maps
@@ -412,11 +425,6 @@ def annotate_fusions(input_fusion_fname: str,
     biomarkers = load_all_biomarkers(
         logger, refdata_assembly_dir, biomarker_vartype = 'FUSION', biomarker_variant_origin = 'Somatic')
         
-    if fusion_df.empty is True:
-        warn_msg = 'Fusion file is empty - contains NO fusion events'
-        warn_message(warn_msg, logger)
-        return -1
-    
     if 'actionable_df' in biomarkers:
         if 'aberration_key' not in fusion_df.columns:
             warn_msg = "Could not find required column 'aberration_key' in input fusion file - exiting"
